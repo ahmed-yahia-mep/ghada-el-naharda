@@ -199,7 +199,7 @@ function renderTabs(active){
   }).join('');
 }
 function bind(){
-  app.querySelectorAll('[data-dish]').forEach(function(el){el.onclick=function(e){e.stopPropagation();location.hash='#/dish/'+el.dataset.dish;};});
+  app.querySelectorAll('[data-dish]').forEach(function(el){el.onclick=function(e){if(e.target&&e.target.closest&&e.target.closest('[data-fav]'))return;e.stopPropagation();location.hash='#/dish/'+el.dataset.dish;};});
   app.querySelectorAll('[data-go]').forEach(function(el){el.onclick=function(){location.hash=el.dataset.go;};});
   app.querySelectorAll('[data-back]').forEach(function(el){el.onclick=function(){history.length>1?history.back():location.hash='#/';};});
   var sh=app.querySelector('[data-shuffle]');
