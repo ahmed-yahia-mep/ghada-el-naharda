@@ -5,6 +5,9 @@ var PH='<div class="ph-empty"><svg viewBox="0 0 120 90" aria-hidden="true"><elli
 var byId=function(id){for(var i=0;i<D.dishes.length;i++)if(D.dishes[i].id===id)return D.dishes[i];return null;};
 var mid=function(d){return Math.round((d.kl+d.kr)/2/5)*5;};
 var rng=function(d){return d.kl===d.kr?(''+d.kl):('من '+d.kl+' لـ '+d.kr);};
+var protOf=function(d){if(!d.prot)return null;var v=store.get('prot.'+d.id,d.prot.defid);var hit=d.prot.opts.filter(function(o){return o.id===v;})[0];return hit||d.prot.opts[0];};
+var compsFor=function(d){var cs=d.comps.slice();var o=protOf(d);if(o){cs.push({label:o.comp,kl:o.kl,kr:o.kr,dflt:1,max:2,prot:true});}return cs;};
+var totalsOf=function(d){var cs=compsFor(d),lo=0,hi=0;cs.forEach(function(c){var n=Math.max(0,Math.round(c.dflt));lo+=c.kl*n;hi+=c.kr*n;});return [Math.round(lo),Math.round(hi)];};
 var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
 var store={
   get:function(k,d){try{var v=localStorage.getItem('gdn.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
@@ -60,8 +63,9 @@ function renderDish(id){
   app.innerHTML=top('صفحة الأكلة',esc(d.name),true)+'<main class="fade">'+
    '<div class="dish-hero">'+(d.img?'<img src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'<div class="ov"></div>'+
      '<div class="tt">'+esc(d.name)+'</div></div>'+
-   '<div class="row" style="margin-bottom:12px"><span class="chip kcal">'+(d.kl===d.kr?d.kl:'من '+d.kl+' لـ '+d.kr)+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
-   '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="sect" style="margin:0 0 6px"><h3>تاكل قد إيه</h3></div><p style="margin:0;font-size:14px;color:var(--ink-2)">'+esc(D2L(d.portion))+'</p></div>'+
+   '<div class="row" style="margin-bottom:12px"><span class="chip kcal">'+(function(t){return t[0]===t[1]?t[0]:'من '+t[0]+' لـ '+t[1];})(totalsOf(d))+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
+   (d.prot?'<div class="sect" style="margin:0 0 6px"><h3>البروتين</h3></div><div class="pick" style="margin:0 -16px 10px">'+d.prot.opts.map(function(o){var p=protOf(d);return '<button data-prot="'+o.id+'" class="'+(p.id===o.id?'on':'')+'">'+esc(o.label)+'</button>';}).join('')+'</div>':"")+
+   '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="sect" style="margin:0 0 6px"><h3>تاكل قد إيه</h3></div><p style="margin:0;font-size:14px;color:var(--ink-2)">'+esc(D2L(d.portion))+'</p>'+(d.prot?'<p style="margin:8px 0 0;font-size:13px;color:var(--ink-3)">البروتين المختار: '+esc(D2L(protOf(d).portion))+'</p>':"")+'</div>'+
    '<div class="note trick"><b>تركاية سريعة:</b> '+esc(D2L(d.trick))+'</div>'+
    (swaps?'<div class="sect"><h3>بدايل</h3></div>'+swaps:'')+
    '<div class="sect"><h3>الأرقام دي جاية منين</h3></div>'+
@@ -83,11 +87,12 @@ function renderRules(){
 }
 function renderCalc(id){
   var d=byId(id)||byId(store.get('dish',null))||D.dishes[0];
-  var counts=d.comps.map(function(c){return Math.max(0,Math.round(c.dflt));});
-  CALC.d=d; CALC.counts=counts;
+  var comps=compsFor(d);
+  var counts=comps.map(function(c){return Math.max(0,Math.round(c.dflt));});
+  CALC.d=d; CALC.comps=comps; CALC.counts=counts;
   function totals(){
     var lo=0,hi=0;
-    d.comps.forEach(function(c,i){lo+=counts[i]*c.kl;hi+=counts[i]*c.kr;});
+    comps.forEach(function(c,i){lo+=counts[i]*c.kl;hi+=counts[i]*c.kr;});
     return [Math.round(lo),Math.round(hi)];
   }
   function body(){
@@ -97,7 +102,7 @@ function renderCalc(id){
     if(typ>hi){msg='عدّيت رينج الغدا بـ '+(typ-hi)+' سعر';cls='warn';}
     else if(typ<lo){msg='أقل من رينج الغدا بـ '+(lo-typ)+' سعر';cls='';}
     else {msg='جوه رينج الغدا (من 650 لـ 750)';cls='ok';}
-    var rows=d.comps.map(function(c,i){
+    var rows=comps.map(function(c,i){
       return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+(c.kr!==c.kl?'من '+c.kl+' لـ '+c.kr:c.kl)+' سعر للوحدة</div></div>'+
        '<div class="step"><button data-c="'+i+'" data-v="-1" aria-label="أقل">−</button><span class="v">'+counts[i]+'</span><button data-c="'+i+'" data-v="1" aria-label="أكتر">+</button></div></div>';
     }).join('');
@@ -147,9 +152,11 @@ function bind(){
 }
 var CALC={d:null,counts:null,render:null};
 app.addEventListener('click',function(e){
+  var pb=e.target&&e.target.closest?e.target.closest('[data-prot]'):null;
+  if(pb){var did=(location.hash.indexOf('#/dish/')===0)?location.hash.slice(7):CALC.d.id;store.set('prot.'+did,pb.dataset.prot);if(location.hash.indexOf('#/dish/')===0){renderDish(did);bind();}else{renderCalc(CALC.d.id);bind();}return;}
   var t=e.target, b=t&&t.closest?t.closest('[data-c]'):null;
   if(!b||!CALC.render)return;
-  var i=+b.dataset.c, v=+b.dataset.v, c=CALC.d.comps[i];
+  var i=+b.dataset.c, v=+b.dataset.v, c=CALC.comps[i];
   if(!c)return;
   CALC.counts[i]=Math.max(0,Math.min(c.max,CALC.counts[i]+v));
   CALC.render();
