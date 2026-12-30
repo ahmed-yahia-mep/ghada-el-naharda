@@ -1,0 +1,168 @@
+(function(){
+var D=window.DATA, app=document.getElementById('app'), tabs=document.getElementById('tabs');
+var D2L=function(s){return String(s).replace(/[\u0660-\u0669]/g,function(c){return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(c));});};
+var byId=function(id){for(var i=0;i<D.dishes.length;i++)if(D.dishes[i].id===id)return D.dishes[i];return null;};
+var mid=function(d){return Math.round((d.kl+d.kr)/2/5)*5;};
+var rng=function(d){return d.kl===d.kr?('~'+d.kl):(d.kl+'–'+d.kr);};
+var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+var store={
+  get:function(k,d){try{var v=localStorage.getItem('gdn.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem('gdn.'+k,JSON.stringify(v));}catch(e){}}
+};
+var IC={
+ home:'<path d="M3 10.6 12 3.5l9 7.1"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5.5h4V20"/>',
+ browse:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+ calc:'<path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2.1" fill="#081428"/><circle cx="15" cy="12" r="2.1" fill="#081428"/><circle cx="8" cy="18" r="2.1" fill="#081428"/>',
+ rules:'<path d="M8 4h9.5A1.5 1.5 0 0 1 19 5.5v13A1.5 1.5 0 0 1 17.5 20H8"/><path d="M5 4.5h3v15H5z"/><path d="M11 9h5M11 13h5"/>'
+};
+function top(title,sub,back){
+  return '<header class="top">'+(back?'<button class="iconbtn" data-back aria-label="رجوع">'+'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'+'</button>':'')+
+    '<div class="grow"><h1>'+title+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div></header>';
+}
+function dishCard(d){
+  return '<article class="card dcard" data-dish="'+d.id+'"><div class="ph"><img loading="lazy" src="'+d.img+'" alt="'+esc(d.name)+'"></div>'+
+   '<div class="nm">'+esc(d.name)+'<div class="kc">'+rng(d)+' سعر</div></div></article>';
+}
+function lrow(d){
+  return '<article class="card lrow" data-dish="'+d.id+'"><img loading="lazy" src="'+d.img+'" alt=""><div><div class="nm">'+esc(d.name)+'</div><div class="mt">'+rng(d)+' سعر · '+esc(D2L(d.portion)).slice(0,42)+'…</div></div></article>';
+}
+function renderHome(){
+  var id=store.get('dish',null), d=byId(id)||D.dishes[0];
+  var others=D.dishes.filter(function(x){return x.id!==d.id;}).slice(0,3);
+  var rule=D.rules[(new Date().getDate())%D.rules.length];
+  app.innerHTML=top('غدا النهاردة','خطة الغدا المصري · 650–750 سعر')+
+   '<main class="fade">'+
+   '<section class="card hero">'+
+     '<div class="ph"><span class="badge chip kcal">'+rng(d)+' سعر</span><img src="'+d.img+'" alt="'+esc(d.name)+'"></div>'+
+     '<div class="body"><h2>'+esc(d.name)+'</h2><p class="portion">'+esc(D2L(d.portion))+'</p>'+
+     '<div class="row between"><button class="btn ghost" data-shuffle>غيّر</button><button class="btn" data-dish="'+d.id+'">التفاصيل</button></div></div>'+
+   '</section>'+
+   '<div class="note"><b>قاعدة ثابتة:</b> '+esc(D2L(rule))+'</div>'+
+   '<div class="sect"><h3>كمّل غداك</h3><span>'+D.dishes.length+' أكلة</span></div>'+
+   '<div class="list">'+others.map(lrow).join('')+'</div>'+
+   '<div class="sect"><h3>على السريع</h3></div>'+
+   '<div class="grid2"><button class="btn ghost" data-go="#/calc">حاسبة الطبق</button><button class="btn ghost" data-go="#/rules">القواعد والتريكات</button></div>'+
+   '<div class="sp"></div></main>';
+}
+function renderBrowse(){
+  var html=top('التصفح','كل أكلات الخطة')+'<main class="fade">';
+  D.cats.forEach(function(c){
+    var list=D.dishes.filter(function(d){return d.cat===c.id;});
+    html+='<div class="sect"><h3>'+esc(c.name)+'</h3><span>'+list.length+'</span></div><div class="grid2">'+list.map(dishCard).join('')+'</div>';
+  });
+  html+='<div class="sp"></div></main>';
+  app.innerHTML=html;
+}
+function renderDish(id){
+  var d=byId(id); if(!d){location.hash='#/';return;}
+  var swaps=d.swaps.map(function(s){return '<div class="note" style="margin-top:8px"><b>'+esc(s.t)+'</b> — '+esc(D2L(s.s))+'</div>';}).join('');
+  app.innerHTML=top('صفحة الأكلة',esc(d.name),true)+'<main class="fade">'+
+   '<div class="dish-hero"><img src="'+d.img+'" alt="'+esc(d.name)+'"><div class="ov"></div>'+
+     '<div class="tt">'+esc(d.name)+'</div></div>'+
+   '<div class="row" style="margin-bottom:12px"><span class="chip kcal">'+rng(d)+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
+   '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="sect" style="margin:0 0 6px"><h3>تاكل قد إيه</h3></div><p style="margin:0;font-size:14px;color:var(--ink-2)">'+esc(D2L(d.portion))+'</p></div>'+
+   '<div class="note trick"><b>تركاية سريعة:</b> '+esc(D2L(d.trick))+'</div>'+
+   (swaps?'<div class="sect"><h3>بدايل</h3></div>'+swaps:'')+
+   '<div class="sect"><h3>الأرقام دي جاية منين</h3></div>'+
+   '<div class="note">السعرات محسوبة من قيم USDA FoodData Central (SR Legacy) × أوزان الحصص المصرية، وكل رقم <b>تقريبي</b>. أي تغيير في الزيت أو الجلد بيغيّر الرقم.</div>'+
+   '<div class="sp"></div>'+
+   '<button class="btn block" data-go="#/calc/'+d.id+'">احسبها في حاسبة الطبق</button>'+
+   '<div class="sp"></div><p class="credit">صورة: <a href="'+d.credit.page+'" target="_blank" rel="noopener">'+esc(d.credit.title.replace('File:',''))+'</a> · '+esc(d.credit.lic)+(d.credit.art?' · '+esc(d.credit.art):'')+' · Wikimedia Commons</p>'+
+   '<div class="sp"></div></main>';
+}
+function renderRules(){
+  var html=top('القواعد الثابتة','قبل أي جدول')+'<main class="fade">'+
+   '<div class="rules">'+D.rules.map(function(r,i){return '<div class="card rule"><div class="n">'+(i+1)+'</div><p>'+esc(D2L(r))+'</p></div>';}).join('')+'</div>'+
+   '<div class="sect"><h3>أربع تريكات بتضيع تعبك</h3></div>'+
+   '<div class="rules">'+D.tricks.map(function(t,i){return '<div class="card rule"><div class="n">'+(i+1)+'</div><p><b>'+esc(t[0])+':</b> '+esc(D2L(t[1]))+'</p></div>';}).join('')+'</div>'+
+   '<div class="sect"><h3>عن الأرقام</h3></div>'+
+   '<div class="note">الرينج اللي في الخطة <b>650–750 سعر</b> للغدا، ومعلقة الطحينة الكبيرة <b>~90–100 سعر</b> — دي أرقامك زي ما هي. أي رقم تاني في التطبيق محسوب من USDA FoodData Central (SR Legacy) × وزن الحصة، ومكتوب <b>تقريبي</b>.</div>'+
+   '<div class="sp"></div><button class="btn block ghost" data-go="#/credits">مصادر الصور</button><div class="sp"></div></main>';
+  app.innerHTML=html;
+}
+function renderCalc(id){
+  var d=byId(id)||byId(store.get('dish',null))||D.dishes[0];
+  var st=store.get('calc.'+d.id,null);
+  var counts=d.comps.map(function(c,i){return st&&st[i]!==undefined?st[i]:Math.max(1,Math.round(c.dflt));});
+  function totals(){
+    var lo=0,hi=0;
+    d.comps.forEach(function(c,i){lo+=counts[i]*c.kl;hi+=counts[i]*c.kr;});
+    return [Math.round(lo),Math.round(hi)];
+  }
+  function body(){
+    var t=totals(), typ=Math.round((t[0]+t[1])/2), lo=D.range[0], hi=D.range[1];
+    var pct=Math.min(100,typ/1000*100), b1=lo/1000*100, b2=hi/1000*100;
+    var msg, cls;
+    if(typ>hi){msg='عدّيت رينج الغدا بـ '+(typ-hi)+' سعر';cls='warn';}
+    else if(typ<lo){msg='أقل من رينج الغدا بـ '+(lo-typ)+' سعر';cls='';}
+    else {msg='جوه رينج الغدا 650–750';cls='ok';}
+    var rows=d.comps.map(function(c,i){
+      return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+c.kl+(c.kr!==c.kl?'–'+c.kr:'')+' سعر للوحدة</div></div>'+
+       '<div class="step"><button data-c="'+i+'" data-v="-1" aria-label="أقل">−</button><span class="v">'+counts[i]+'</span><button data-c="'+i+'" data-v="1" aria-label="أكتر">+</button></div></div>';
+    }).join('');
+    return top('حاسبة الطبق','اختار الأكلة وظبط المعالق')+'<main class="fade">'+
+      '<div class="pick">'+D.dishes.map(function(x){return '<button data-pick="'+x.id+'" class="'+(x.id===d.id?'on':'')+'">'+esc(x.name)+'</button>';}).join('')+'</div>'+
+      '<section class="card calc-hero"><div><div class="num">'+typ+'<small>سعر</small></div><div class="lbl">تقدير الطبق ده · من '+t[0]+' لـ '+t[1]+'</div></div>'+
+      '<span class="chip '+cls+'">'+msg+'</span></section>'+
+      '<div class="card" style="padding:4px 16px 8px;margin-bottom:12px">'+
+        '<div class="bar"><div class="band" style="inset-inline-start:'+b1+'%;width:'+(b2-b1)+'%"></div><div class="fill'+(typ>hi?' over':'')+'" style="width:'+pct+'%"></div></div>'+
+        '<div class="scale"><span>0</span><span>650–750</span><span>1000</span></div></div>'+
+      '<div class="card" style="padding:4px 16px 8px">'+rows+'</div>'+
+      '<div class="sp"></div><div class="note">'+esc(D2L(d.portion))+'</div>'+
+      '<div class="sp"></div><button class="btn block ghost" data-dish="'+d.id+'">صفحة الأكلة</button><div class="sp"></div></main>';
+  }
+  app.innerHTML=body();
+  app.querySelectorAll('[data-c]').forEach(function(b){
+    b.onclick=function(){
+      var i=+b.dataset.c, v=+b.dataset.v, c=d.comps[i];
+      counts[i]=Math.max(0,Math.min(c.max,counts[i]+v));
+      store.set('calc.'+d.id,counts);
+      app.innerHTML=body(); bind();
+    };
+  });
+}
+function renderCredits(){
+  var html=top('مصادر الصور','كل صورة من ويكيميديا كومنز',true)+'<main class="fade">'+
+   '<div class="note">الصور كلها برخص حرة (CC) من ويكيميديا كومنز، وكل صورة اتشافـت بالعين قبل الاستخدام إنها الأكلة نفسها. الأرقام من USDA FoodData Central (SR Legacy).</div><div class="sp"></div>';
+  D.dishes.forEach(function(d){
+    html+='<div class="card" style="padding:11px 13px;margin-bottom:8px"><div style="font-size:12.5px;font-weight:600">'+esc(d.name)+'</div>'+
+      '<div class="credit"><a href="'+d.credit.page+'" target="_blank" rel="noopener">'+esc(d.credit.title.replace('File:',''))+'</a><br>'+esc(d.credit.lic)+(d.credit.art?' · '+esc(d.credit.art):'')+'</div></div>';
+  });
+  html+='<div class="sp"></div></main>';
+  app.innerHTML=html;
+}
+function renderTabs(active){
+  var items=[['#/','النهاردة','home'],['#/browse','التصفح','browse'],['#/calc','الحاسبة','calc'],['#/rules','القواعد','rules']];
+  tabs.innerHTML=items.map(function(it){
+    var on=(active===it[2])?' on':'';
+    return '<button class="tab'+on+'" data-go="'+it[0]+'"><svg viewBox="0 0 24 24">'+IC[it[2]]+'</svg><span>'+it[1]+'</span></button>';
+  }).join('');
+}
+function bind(){
+  app.querySelectorAll('[data-dish]').forEach(function(el){el.onclick=function(e){e.stopPropagation();location.hash='#/dish/'+el.dataset.dish;};});
+  app.querySelectorAll('[data-go]').forEach(function(el){el.onclick=function(){location.hash=el.dataset.go;};});
+  app.querySelectorAll('[data-back]').forEach(function(el){el.onclick=function(){history.length>1?history.back():location.hash='#/';};});
+  var sh=app.querySelector('[data-shuffle]');
+  if(sh) sh.onclick=function(){
+    var cur=store.get('dish',null), pool=D.dishes.filter(function(x){return x.id!==cur;});
+    var pick=pool[Math.floor(Math.random()*pool.length)];
+    store.set('dish',pick.id); renderHome(); bind();
+  };
+  app.querySelectorAll('[data-pick]').forEach(function(el){el.onclick=function(){location.hash='#/calc/'+el.dataset.pick;};});
+}
+function route(){
+  var h=location.hash||'#/';
+  if(h.indexOf('#/dish/')===0){renderDish(h.slice(7));renderTabs('browse');}
+  else if(h.indexOf('#/calc')===0){renderCalc(h.indexOf('#/calc/')===0?h.slice(7):null);renderTabs('calc');}
+  else if(h==='#/browse'){renderBrowse();renderTabs('browse');}
+  else if(h==='#/rules'){renderRules();renderTabs('rules');}
+  else if(h==='#/credits'){renderCredits();renderTabs('rules');}
+  else {renderHome();renderTabs('home');}
+  window.scrollTo(0,0); bind();
+  app.querySelectorAll('[data-c]').forEach(function(){}); // calc binds itself
+  tabs.querySelectorAll('[data-go]').forEach(function(el){el.onclick=function(){location.hash=el.dataset.go;};});
+}
+window.addEventListener('hashchange',route);
+route();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+})();
