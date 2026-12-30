@@ -129,7 +129,15 @@ function renderDish(id){
    '<div class="row" style="margin-bottom:12px"><button class="iconbtn" data-fav="'+d.id+'" aria-label="المفضلة" style="margin-inline-end:2px">'+HEART(FAV.has(d.id))+'</button><span class="chip kcal">'+(function(t){return t[0]===t[1]?t[0]:'من '+t[0]+' لـ '+t[1];})(totalsOf(d))+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
    (d.prot?'<div class="sect" style="margin:0 0 6px"><h3>البروتين</h3></div><div class="pick" style="margin:0 -16px 10px">'+d.prot.opts.map(function(o){var p=protOf(d);return '<button data-prot="'+o.id+'" class="'+(p.id===o.id?'on':'')+'">'+esc(o.label)+'</button>';}).join('')+'</div>':"")+
    '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="sect" style="margin:0 0 6px"><h3>تاكل قد إيه</h3></div><p style="margin:0;font-size:14px;color:var(--ink-2)">'+esc(D2L(d.portion))+'</p>'+(d.prot?'<p style="margin:8px 0 0;font-size:13px;color:var(--ink-3)">البروتين المختار: '+esc(D2L(protOf(d).portion))+'</p>':"")+'</div>'+
-   '<div class="note trick"><b>تركاية سريعة:</b> '+esc(D2L(d.trick))+'</div>'+
+   (d.ing?(function(){
+      var rows=d.ing.rows.slice(), p=protOf(d);
+      if(p&&d.ing.prot&&d.ing.prot[p.id]){var at=rows.length;for(var i=0;i<rows.length;i++){if(rows[i].n==='\u0632\u064a\u062a \u0644\u0644\u0637\u0628\u064a\u062e'){at=i;break;}}rows.splice(at,0,d.ing.prot[p.id]);}
+      var lis=rows.map(function(r){return '<div class="ir"><span class="in">'+esc(r.n)+'</span><span class="iq">'+esc(D2L(r.q))+'</span><span class="ig">'+D2L(''+r.g)+' \u062c\u0645</span></div>';}).join('');
+      if(d.ing.pantry)lis+='<div class="ir pantry"><span class="in">\u0628\u0647\u0627\u0631\u0627\u062a \u0648\u062a\u0648\u0627\u0628\u0644</span><span class="iq">'+esc(D2L(d.ing.pantry))+'</span></div>';
+      return '<div class="sect"><h3>\u0627\u0644\u0645\u0642\u0627\u062f\u064a\u0631</h3><span>'+D2L(''+rows.length)+' \u0645\u0643\u0648\u0651\u0646</span></div><div class="card ing">'+lis+'</div>'+
+       '<div class="note" style="margin-top:8px">\u0627\u0644\u0645\u0642\u0627\u062f\u064a\u0631 \u062f\u064a \u0647\u064a \u0646\u0641\u0633\u0647\u0627 \u0627\u0644\u0644\u064a \u0627\u0644\u0633\u0639\u0631\u0627\u062a \u0645\u062d\u0633\u0648\u0628\u0629 \u0639\u0644\u064a\u0647\u0627 \u2014 \u0627\u0644\u0632\u064a\u062a \u0648\u0627\u0644\u0633\u0645\u0646\u0629 \u062f\u0627\u062e\u0644\u064a\u0646 \u0641\u064a \u0627\u0644\u062d\u0633\u0627\u0628. 1 \u0645\u0644\u0639\u0642\u0629 \u0643\u0628\u064a\u0631\u0629 \u0632\u064a\u062a = 15 \u062c\u0645 \u2248 130 \u0633\u0639\u0631\u060c \u0648 1 \u0645\u0644\u0639\u0642\u0629 \u0635\u063a\u064a\u0631\u0629 \u2248 5 \u062c\u0645 \u2248 44 \u0633\u0639\u0631.</div>';
+    })():'')+
+   '<div class="note trick"><b>\u062a\u0631\u0643\u0627\u064a\u0629 \u0633\u0631\u064a\u0639\u0629:</b> '+esc(D2L(d.trick))+'</div>'+
    (swaps?'<div class="sect"><h3>بدايل</h3></div>'+swaps:'')+
    '<div class="sect"><h3>الأرقام دي جاية منين</h3></div>'+
    '<div class="note">السعرات محسوبة من قيم USDA FoodData Central (SR Legacy) × أوزان الحصص المصرية، وكل رقم <b>تقريبي</b>. أي تغيير في الزيت أو الجلد بيغيّر الرقم.</div>'+
