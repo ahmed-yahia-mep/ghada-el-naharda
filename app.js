@@ -7,7 +7,7 @@ var mid=function(d){return Math.round((d.kl+d.kr)/2/5)*5;};
 var rng=function(d){return d.kl===d.kr?(''+d.kl):('من '+d.kl+' لـ '+d.kr);};
 var protOf=function(d){if(!d.prot)return null;var v=store.get('prot.'+d.id,d.prot.defid);var hit=d.prot.opts.filter(function(o){return o.id===v;})[0];return hit||d.prot.opts[0];};
 var compsFor=function(d){var cs=d.comps.slice();var o=protOf(d);if(o){cs.push({label:o.comp,kl:o.kl,kr:o.kr,dflt:1,max:2,prot:true});}return cs;};
-var totalsOf=function(d){var cs=compsFor(d),lo=0,hi=0;cs.forEach(function(c){var n=Math.max(0,Math.round(c.dflt));lo+=c.kl*n;hi+=c.kr*n;});return [Math.round(lo),Math.round(hi)];};
+var totalsOf=function(d){var cs=compsFor(d),lo=0,hi=0;cs.forEach(function(c){var n=Math.max(0,c.dflt);lo+=c.kl*n;hi+=c.kr*n;});return [Math.round(lo),Math.round(hi)];};
 var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
 var store={
   get:function(k,d){try{var v=localStorage.getItem('gdn.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
@@ -159,7 +159,7 @@ function renderRules(){
 function renderCalc(id){
   var d=byId(id)||byId(store.get('dish',null))||D.dishes[0];
   var comps=compsFor(d);
-  var counts=comps.map(function(c){return Math.max(0,Math.round(c.dflt));});
+  var counts=comps.map(function(c){return Math.max(0,c.dflt);});
   CALC.d=d; CALC.comps=comps; CALC.counts=counts;
   function totals(){
     var lo=0,hi=0;
@@ -178,7 +178,7 @@ function renderCalc(id){
     CALC.wasIn=inRange;
     var rows=comps.map(function(c,i){
       return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+(c.kr!==c.kl?'من '+c.kl+' لـ '+c.kr:c.kl)+' سعر للوحدة</div></div>'+
-       '<div class="step"><button data-c="'+i+'" data-v="-1" aria-label="أقل">−</button><span class="v">'+counts[i]+'</span><button data-c="'+i+'" data-v="1" aria-label="أكتر">+</button></div></div>';
+       (c.kind==='fix'?'<div class="fixed">ثابت في الطبخ</div>':'<div class="step"><button data-c="'+i+'" data-v="-1" aria-label="أقل">−</button><span class="v">'+counts[i]+'</span><button data-c="'+i+'" data-v="1" aria-label="أكتر">+</button></div>')+'</div>';
     }).join('');
     return top('حاسبة الطبق','اختار الأكلة وظبط المعالق')+'<main class="fade">'+
       '<div class="pick">'+D.dishes.map(function(x){return '<button data-pick="'+x.id+'" class="'+(x.id===d.id?'on':'')+'">'+esc(x.name)+'</button>';}).join('')+'</div>'+
@@ -237,7 +237,7 @@ app.addEventListener('click',function(e){
   if(!b||!CALC.render)return;
   var i=+b.dataset.c, v=+b.dataset.v, c=CALC.comps[i];
   if(!c)return;
-  CALC.counts[i]=Math.max(0,CALC.counts[i]+v);
+  var st=(c.step||(c.kl>150?0.25:0.5));CALC.counts[i]=Math.max(0,Math.round((CALC.counts[i]+v*st)*4)/4);
   CALC.render();
 });
 function route(){
