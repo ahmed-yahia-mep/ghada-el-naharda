@@ -83,8 +83,8 @@ function renderRules(){
 }
 function renderCalc(id){
   var d=byId(id)||byId(store.get('dish',null))||D.dishes[0];
-  var st=store.get('calc.'+d.id,null);
-  var counts=d.comps.map(function(c,i){return st&&st[i]!==undefined?st[i]:Math.max(1,Math.round(c.dflt));});
+  var counts=d.comps.map(function(c){return Math.max(0,Math.round(c.dflt));});
+  CALC.d=d; CALC.counts=counts;
   function totals(){
     var lo=0,hi=0;
     d.comps.forEach(function(c,i){lo+=counts[i]*c.kl;hi+=counts[i]*c.kr;});
@@ -112,15 +112,8 @@ function renderCalc(id){
       '<div class="sp"></div><div class="note">'+esc(D2L(d.portion))+'</div>'+
       '<div class="sp"></div><button class="btn block ghost" data-dish="'+d.id+'">صفحة الأكلة</button><div class="sp"></div></main>';
   }
+  CALC.render=function(){ app.innerHTML=body(); bind(); };
   app.innerHTML=body();
-  app.querySelectorAll('[data-c]').forEach(function(b){
-    b.onclick=function(){
-      var i=+b.dataset.c, v=+b.dataset.v, c=d.comps[i];
-      counts[i]=Math.max(0,Math.min(c.max,counts[i]+v));
-      store.set('calc.'+d.id,counts);
-      app.innerHTML=body(); bind();
-    };
-  });
 }
 function renderCredits(){
   var html=top('مصادر الصور','كل صورة من ويكيميديا كومنز',true)+'<main class="fade">'+
@@ -152,6 +145,15 @@ function bind(){
   };
   app.querySelectorAll('[data-pick]').forEach(function(el){el.onclick=function(){location.hash='#/calc/'+el.dataset.pick;};});
 }
+var CALC={d:null,counts:null,render:null};
+app.addEventListener('click',function(e){
+  var t=e.target, b=t&&t.closest?t.closest('[data-c]'):null;
+  if(!b||!CALC.render)return;
+  var i=+b.dataset.c, v=+b.dataset.v, c=CALC.d.comps[i];
+  if(!c)return;
+  CALC.counts[i]=Math.max(0,Math.min(c.max,CALC.counts[i]+v));
+  CALC.render();
+});
 function route(){
   var h=location.hash||'#/';
   if(h.indexOf('#/dish/')===0){renderDish(h.slice(7));renderTabs('browse');}
@@ -161,7 +163,6 @@ function route(){
   else if(h==='#/credits'){renderCredits();renderTabs('rules');}
   else {renderHome();renderTabs('home');}
   window.scrollTo(0,0); bind();
-  app.querySelectorAll('[data-c]').forEach(function(){}); // calc binds itself
   tabs.querySelectorAll('[data-go]').forEach(function(el){el.onclick=function(){location.hash=el.dataset.go;};});
 }
 window.addEventListener('hashchange',route);
