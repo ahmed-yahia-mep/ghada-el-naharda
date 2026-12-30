@@ -158,7 +158,7 @@ app.addEventListener('click',function(e){
   if(!b||!CALC.render)return;
   var i=+b.dataset.c, v=+b.dataset.v, c=CALC.comps[i];
   if(!c)return;
-  CALC.counts[i]=Math.max(0,Math.min(c.max,CALC.counts[i]+v));
+  CALC.counts[i]=Math.max(0,CALC.counts[i]+v);
   CALC.render();
 });
 function route(){
