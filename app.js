@@ -13,6 +13,14 @@ var store={
   get:function(k,d){try{var v=localStorage.getItem('gdn.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
   set:function(k,v){try{localStorage.setItem('gdn.'+k,JSON.stringify(v));}catch(e){}}
 };
+var todayKey=function(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+var ydayKey=function(){return todayKey(new Date(Date.now()-86400000));};
+var STREAK={get:function(){return store.get('streak',{last:null,n:0});},
+ mark:function(){var t=todayKey(),s=STREAK.get();if(s.last===t)return s;s={last:t,n:(s.last===ydayKey()?(s.n||0)+1:1)};store.set('streak',s);return s;},
+ live:function(){var s=STREAK.get();return {n:(s.last===todayKey()||s.last===ydayKey())?(s.n||0):0,done:s.last===todayKey()};}};
+var FAV={all:function(){return store.get('fav',[]);},has:function(id){return FAV.all().indexOf(id)>=0;},
+ toggle:function(id){var a=FAV.all();var i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);store.set('fav',a);return i<0;}};
+var HEART=function(on){return '<svg viewBox="0 0 24 24" width="17" height="17" fill="'+(on?'#ff8b8b':'none')+'" stroke="'+(on?'#ff8b8b':'currentColor')+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.7C19 15.6 12 20 12 20z"/></svg>';};
 var IC={
  home:'<path d="M3 10.6 12 3.5l9 7.1"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5.5h4V20"/>',
  browse:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
@@ -24,11 +32,16 @@ function top(title,sub,back){
     '<div class="grow"><h1>'+title+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div></header>';
 }
 function dishCard(d){
-  return '<article class="card dcard" data-dish="'+d.id+'"><div class="ph">'+(d.img?'<img loading="lazy" src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'</div>'+
+  return '<article class="card dcard" data-dish="'+d.id+'"><button class="favbtn" data-fav="'+d.id+'" aria-label="المفضلة">'+HEART(FAV.has(d.id))+'</button><div class="ph">'+(d.img?'<img loading="lazy" src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'</div>'+
    '<div class="nm">'+esc(d.name)+'<div class="kc">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</div></div></article>';
 }
 function lrow(d){
   return '<article class="card lrow" data-dish="'+d.id+'">'+(d.img?'<img loading="lazy" src="'+d.img+'" alt="">':PH)+'<div><div class="nm">'+esc(d.name)+'</div><div class="mt">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر · '+esc(D2L(d.portion)).slice(0,42)+'…</div></div></article>';
+}
+function streakHtml(){
+  var s=STREAK.live();
+  if(s.done) return '<div class="row between"><div><div class="st-n">'+s.n+' '+(s.n===1?'يوم':'أيام')+' ورا بعض</div><div class="st-s">سجّلت غداك النهاردة — تمام</div></div><span class="chip ok">تم</span></div>';
+  return '<div class="row between"><div><div class="st-n">'+(s.n?s.n+' '+(s.n===1?'يوم':'أيام')+' ورا بعض':'لسه ما بدأتش')+'</div><div class="st-s">لما تاكل غداك سجّله</div></div><button class="btn" data-ate>كليت غداي</button></div>';
 }
 function homePanel(d){
   return '<div class="row between" style="align-items:flex-start"><h2 style="margin:0;font-size:19px;line-height:1.35;flex:1;min-width:0">'+esc(d.name)+'</h2>'+
@@ -51,6 +64,7 @@ function renderHome(){
    '<div class="strip" id="strip">'+cards+'</div>'+
    '<div class="dots" id="dots">'+dots+'</div>'+
    '<section class="card" style="padding:14px 16px;margin-top:8px"><div id="hpanel">'+homePanel(cur)+'</div></section>'+
+   '<div class="card streak" id="streakcard">'+streakHtml()+'</div>'+
    '<div class="note"><b>قاعدة ثابتة:</b> '+esc(D2L(rule))+'</div>'+
    '<div class="sect"><h3>كمّل غداك</h3><span>'+D.dishes.length+' أكلة</span></div>'+
    '<div class="list">'+D.dishes.filter(function(x){return x.id!==cur.id;}).slice(0,3).map(lrow).join('')+'</div>'+
@@ -90,6 +104,8 @@ function renderHome(){
 }
 function renderBrowse(){
   var html=top('التصفح','كل أكلات الخطة')+'<main class="fade">';
+  var favs=D.dishes.filter(function(d){return FAV.has(d.id);});
+  if(favs.length) html+='<div class="sect"><h3>المفضلة</h3><span>'+favs.length+'</span></div><div class="grid2">'+favs.map(dishCard).join('')+'</div>';
   D.cats.forEach(function(c){
     var list=D.dishes.filter(function(d){return d.cat===c.id;});
     html+='<div class="sect"><h3>'+esc(c.name)+'</h3><span>'+list.length+'</span></div><div class="grid2">'+list.map(dishCard).join('')+'</div>';
@@ -103,7 +119,7 @@ function renderDish(id){
   app.innerHTML=top('صفحة الأكلة',esc(d.name),true)+'<main class="fade">'+
    '<div class="dish-hero">'+(d.img?'<img src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'<div class="ov"></div>'+
      '<div class="tt">'+esc(d.name)+'</div></div>'+
-   '<div class="row" style="margin-bottom:12px"><span class="chip kcal">'+(function(t){return t[0]===t[1]?t[0]:'من '+t[0]+' لـ '+t[1];})(totalsOf(d))+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
+   '<div class="row" style="margin-bottom:12px"><button class="iconbtn" data-fav="'+d.id+'" aria-label="المفضلة" style="margin-inline-end:2px">'+HEART(FAV.has(d.id))+'</button><span class="chip kcal">'+(function(t){return t[0]===t[1]?t[0]:'من '+t[0]+' لـ '+t[1];})(totalsOf(d))+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
    (d.prot?'<div class="sect" style="margin:0 0 6px"><h3>البروتين</h3></div><div class="pick" style="margin:0 -16px 10px">'+d.prot.opts.map(function(o){var p=protOf(d);return '<button data-prot="'+o.id+'" class="'+(p.id===o.id?'on':'')+'">'+esc(o.label)+'</button>';}).join('')+'</div>':"")+
    '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="sect" style="margin:0 0 6px"><h3>تاكل قد إيه</h3></div><p style="margin:0;font-size:14px;color:var(--ink-2)">'+esc(D2L(d.portion))+'</p>'+(d.prot?'<p style="margin:8px 0 0;font-size:13px;color:var(--ink-3)">البروتين المختار: '+esc(D2L(protOf(d).portion))+'</p>':"")+'</div>'+
    '<div class="note trick"><b>تركاية سريعة:</b> '+esc(D2L(d.trick))+'</div>'+
@@ -142,14 +158,17 @@ function renderCalc(id){
     if(typ>hi){msg='عدّيت رينج الغدا بـ '+(typ-hi)+' سعر';cls='warn';}
     else if(typ<lo){msg='أقل من رينج الغدا بـ '+(lo-typ)+' سعر';cls='';}
     else {msg='جوه رينج الغدا (من 650 لـ 750)';cls='ok';}
+    var inRange=(typ>=lo&&typ<=hi);
+    var celebrate=(inRange&&CALC.wasIn===false);
+    CALC.wasIn=inRange;
     var rows=comps.map(function(c,i){
       return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+(c.kr!==c.kl?'من '+c.kl+' لـ '+c.kr:c.kl)+' سعر للوحدة</div></div>'+
        '<div class="step"><button data-c="'+i+'" data-v="-1" aria-label="أقل">−</button><span class="v">'+counts[i]+'</span><button data-c="'+i+'" data-v="1" aria-label="أكتر">+</button></div></div>';
     }).join('');
     return top('حاسبة الطبق','اختار الأكلة وظبط المعالق')+'<main class="fade">'+
       '<div class="pick">'+D.dishes.map(function(x){return '<button data-pick="'+x.id+'" class="'+(x.id===d.id?'on':'')+'">'+esc(x.name)+'</button>';}).join('')+'</div>'+
-      '<section class="card calc-hero"><div><div class="num">'+typ+'<small>سعر</small></div><div class="lbl">تقدير الطبق ده · من '+t[0]+' لـ '+t[1]+'</div></div>'+
-      '<span class="chip '+cls+'">'+msg+'</span></section>'+
+      '<section class="card calc-hero'+(celebrate?' celebrate':'')+'"><div><div class="num">'+typ+'<small>سعر</small></div><div class="lbl">تقدير الطبق ده · من '+t[0]+' لـ '+t[1]+'</div></div>'+
+      '<span class="chip '+cls+'">'+msg+'</span>'+(celebrate?'<span class="burst" aria-hidden="true"></span>':'')+'</section>'+
       '<div class="card" style="padding:4px 16px 8px;margin-bottom:12px">'+
         '<div class="bar"><div class="band" style="inset-inline-start:'+b1+'%;width:'+(b2-b1)+'%"></div><div class="fill'+(typ>hi?' over':'')+'" style="width:'+pct+'%"></div></div>'+
         '<div class="scale"><span>0</span><span>من 650 لـ 750</span><span>1000</span></div></div>'+
@@ -194,6 +213,10 @@ function bind(){
 var CALC={d:null,counts:null,render:null,shown:0,anim:null};
 var REDUCED=function(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 app.addEventListener('click',function(e){
+  var fb=e.target&&e.target.closest?e.target.closest('[data-fav]'):null;
+  if(fb){e.stopPropagation();FAV.toggle(fb.dataset.fav);var h=location.hash;if(h.indexOf('#/dish/')===0){renderDish(h.slice(7));bind();}else if(h==='#/browse'){renderBrowse();bind();}else{var st=document.querySelector('[data-fav="'+fb.dataset.fav+'"]');if(st)st.innerHTML=HEART(FAV.has(fb.dataset.fav));}return;}
+  var ab=e.target&&e.target.closest?e.target.closest('[data-ate]'):null;
+  if(ab){STREAK.mark();var sc=document.getElementById('streakcard');if(sc)sc.innerHTML=streakHtml();return;}
   var pb=e.target&&e.target.closest?e.target.closest('[data-prot]'):null;
   if(pb){var did=(location.hash.indexOf('#/dish/')===0)?location.hash.slice(7):CALC.d.id;store.set('prot.'+did,pb.dataset.prot);if(location.hash.indexOf('#/dish/')===0){renderDish(did);bind();}else{renderCalc(CALC.d.id);bind();}return;}
   var t=e.target, b=t&&t.closest?t.closest('[data-c]'):null;
