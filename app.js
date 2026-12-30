@@ -3,7 +3,7 @@ var D=window.DATA, app=document.getElementById('app'), tabs=document.getElementB
 var D2L=function(s){return String(s).replace(/[\u0660-\u0669]/g,function(c){return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(c));});};
 var byId=function(id){for(var i=0;i<D.dishes.length;i++)if(D.dishes[i].id===id)return D.dishes[i];return null;};
 var mid=function(d){return Math.round((d.kl+d.kr)/2/5)*5;};
-var rng=function(d){return d.kl===d.kr?('~'+d.kl):(d.kl+'–'+d.kr);};
+var rng=function(d){var L='\u2066',R='\u2069';return d.kl===d.kr?(L+'~'+d.kl+R):(L+d.kl+'–'+d.kr+R);};
 var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
 var store={
   get:function(k,d){try{var v=localStorage.getItem('gdn.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
@@ -97,7 +97,7 @@ function renderCalc(id){
     else if(typ<lo){msg='أقل من رينج الغدا بـ '+(lo-typ)+' سعر';cls='';}
     else {msg='جوه رينج الغدا 650–750';cls='ok';}
     var rows=d.comps.map(function(c,i){
-      return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+c.kl+(c.kr!==c.kl?'–'+c.kr:'')+' سعر للوحدة</div></div>'+
+      return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+c.kl+(c.kr!==c.kl?'\u2066–'+c.kr+'\u2069':'')+' سعر للوحدة</div></div>'+
        '<div class="step"><button data-c="'+i+'" data-v="-1" aria-label="أقل">−</button><span class="v">'+counts[i]+'</span><button data-c="'+i+'" data-v="1" aria-label="أكتر">+</button></div></div>';
     }).join('');
     return top('حاسبة الطبق','اختار الأكلة وظبط المعالق')+'<main class="fade">'+
@@ -106,7 +106,7 @@ function renderCalc(id){
       '<span class="chip '+cls+'">'+msg+'</span></section>'+
       '<div class="card" style="padding:4px 16px 8px;margin-bottom:12px">'+
         '<div class="bar"><div class="band" style="inset-inline-start:'+b1+'%;width:'+(b2-b1)+'%"></div><div class="fill'+(typ>hi?' over':'')+'" style="width:'+pct+'%"></div></div>'+
-        '<div class="scale"><span>0</span><span>650–750</span><span>1000</span></div></div>'+
+        '<div class="scale"><span>0</span><span>\u2066650–750\u2069</span><span>1000</span></div></div>'+
       '<div class="card" style="padding:4px 16px 8px">'+rows+'</div>'+
       '<div class="sp"></div><div class="note">'+esc(D2L(d.portion))+'</div>'+
       '<div class="sp"></div><button class="btn block ghost" data-dish="'+d.id+'">صفحة الأكلة</button><div class="sp"></div></main>';
