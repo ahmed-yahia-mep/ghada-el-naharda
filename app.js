@@ -3,7 +3,7 @@ var D=window.DATA, app=document.getElementById('app'), tabs=document.getElementB
 var D2L=function(s){return String(s).replace(/[\u0660-\u0669]/g,function(c){return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(c));});};
 var byId=function(id){for(var i=0;i<D.dishes.length;i++)if(D.dishes[i].id===id)return D.dishes[i];return null;};
 var mid=function(d){return Math.round((d.kl+d.kr)/2/5)*5;};
-var rng=function(d){return d.kl===d.kr?(''+d.kl):(d.kl+'–'+d.kr);};
+var rng=function(d){return d.kl===d.kr?(''+d.kl):('من '+d.kl+' لـ '+d.kr);};
 var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
 var store={
   get:function(k,d){try{var v=localStorage.getItem('gdn.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
@@ -21,19 +21,19 @@ function top(title,sub,back){
 }
 function dishCard(d){
   return '<article class="card dcard" data-dish="'+d.id+'"><div class="ph"><img loading="lazy" src="'+d.img+'" alt="'+esc(d.name)+'"></div>'+
-   '<div class="nm">'+esc(d.name)+'<div class="kc">'+rng(d)+' سعر</div></div></article>';
+   '<div class="nm">'+esc(d.name)+'<div class="kc">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</div></div></article>';
 }
 function lrow(d){
-  return '<article class="card lrow" data-dish="'+d.id+'"><img loading="lazy" src="'+d.img+'" alt=""><div><div class="nm">'+esc(d.name)+'</div><div class="mt">'+rng(d)+' سعر · '+esc(D2L(d.portion)).slice(0,42)+'…</div></div></article>';
+  return '<article class="card lrow" data-dish="'+d.id+'"><img loading="lazy" src="'+d.img+'" alt=""><div><div class="nm">'+esc(d.name)+'</div><div class="mt">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر · '+esc(D2L(d.portion)).slice(0,42)+'…</div></div></article>';
 }
 function renderHome(){
   var id=store.get('dish',null), d=byId(id)||D.dishes[0];
   var others=D.dishes.filter(function(x){return x.id!==d.id;}).slice(0,3);
   var rule=D.rules[(new Date().getDate())%D.rules.length];
-  app.innerHTML=top('غدا النهاردة','خطة الغدا المصري · 650–750 سعر')+
+  app.innerHTML=top('غدا النهاردة','خطة الغدا المصري · من 650 لـ 750 سعر')+
    '<main class="fade">'+
    '<section class="card hero">'+
-     '<div class="ph"><span class="badge chip kcal">'+rng(d)+' سعر</span><img src="'+d.img+'" alt="'+esc(d.name)+'"></div>'+
+     '<div class="ph"><span class="badge chip kcal">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</span><img src="'+d.img+'" alt="'+esc(d.name)+'"></div>'+
      '<div class="body"><h2>'+esc(d.name)+'</h2><p class="portion">'+esc(D2L(d.portion))+'</p>'+
      '<div class="row between"><button class="btn ghost" data-shuffle>غيّر</button><button class="btn" data-dish="'+d.id+'">التفاصيل</button></div></div>'+
    '</section>'+
@@ -59,7 +59,7 @@ function renderDish(id){
   app.innerHTML=top('صفحة الأكلة',esc(d.name),true)+'<main class="fade">'+
    '<div class="dish-hero"><img src="'+d.img+'" alt="'+esc(d.name)+'"><div class="ov"></div>'+
      '<div class="tt">'+esc(d.name)+'</div></div>'+
-   '<div class="row" style="margin-bottom:12px"><span class="chip kcal">'+rng(d)+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
+   '<div class="row" style="margin-bottom:12px"><span class="chip kcal">'+(d.kl===d.kr?d.kl:'من '+d.kl+' لـ '+d.kr)+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
    '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="sect" style="margin:0 0 6px"><h3>تاكل قد إيه</h3></div><p style="margin:0;font-size:14px;color:var(--ink-2)">'+esc(D2L(d.portion))+'</p></div>'+
    '<div class="note trick"><b>تركاية سريعة:</b> '+esc(D2L(d.trick))+'</div>'+
    (swaps?'<div class="sect"><h3>بدايل</h3></div>'+swaps:'')+
@@ -95,9 +95,9 @@ function renderCalc(id){
     var msg, cls;
     if(typ>hi){msg='عدّيت رينج الغدا بـ '+(typ-hi)+' سعر';cls='warn';}
     else if(typ<lo){msg='أقل من رينج الغدا بـ '+(lo-typ)+' سعر';cls='';}
-    else {msg='جوه رينج الغدا 650–750';cls='ok';}
+    else {msg='جوه رينج الغدا (من 650 لـ 750)';cls='ok';}
     var rows=d.comps.map(function(c,i){
-      return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+c.kl+(c.kr!==c.kl?'–'+c.kr:'')+' سعر للوحدة</div></div>'+
+      return '<div class="crow"><div class="lbl">'+esc(D2L(c.label))+'<div class="kc">'+(c.kr!==c.kl?'من '+c.kl+' لـ '+c.kr:c.kl)+' سعر للوحدة</div></div>'+
        '<div class="step"><button data-c="'+i+'" data-v="-1" aria-label="أقل">−</button><span class="v">'+counts[i]+'</span><button data-c="'+i+'" data-v="1" aria-label="أكتر">+</button></div></div>';
     }).join('');
     return top('حاسبة الطبق','اختار الأكلة وظبط المعالق')+'<main class="fade">'+
@@ -106,7 +106,7 @@ function renderCalc(id){
       '<span class="chip '+cls+'">'+msg+'</span></section>'+
       '<div class="card" style="padding:4px 16px 8px;margin-bottom:12px">'+
         '<div class="bar"><div class="band" style="inset-inline-start:'+b1+'%;width:'+(b2-b1)+'%"></div><div class="fill'+(typ>hi?' over':'')+'" style="width:'+pct+'%"></div></div>'+
-        '<div class="scale"><span>0</span><span>650–750</span><span>1000</span></div></div>'+
+        '<div class="scale"><span>0</span><span>من 650 لـ 750</span><span>1000</span></div></div>'+
       '<div class="card" style="padding:4px 16px 8px">'+rows+'</div>'+
       '<div class="sp"></div><div class="note">'+esc(D2L(d.portion))+'</div>'+
       '<div class="sp"></div><button class="btn block ghost" data-dish="'+d.id+'">صفحة الأكلة</button><div class="sp"></div></main>';
