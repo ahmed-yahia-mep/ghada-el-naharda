@@ -175,9 +175,6 @@ main{padding:14px 16px 0}
 .btn,.iconbtn,.dcard,.lrow,.pick button{transition:transform .16s ease,background .16s ease,border-color .16s ease}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 
-.streak{padding:13px 15px;margin:10px 0 12px}
-.st-n{font-size:15px;font-weight:600}
-.st-s{font-size:11.5px;color:var(--ink-3);margin-top:2px}
 .dcard{position:relative}
 .favbtn{position:absolute;top:8px;inset-inline-end:8px;z-index:3;width:30px;height:30px;border-radius:10px;border:1px solid var(--line-2);background:rgba(8,20,40,.62);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0;backdrop-filter:blur(4px)}
 .calc-hero{position:relative;overflow:hidden}
