@@ -30,23 +30,63 @@ function dishCard(d){
 function lrow(d){
   return '<article class="card lrow" data-dish="'+d.id+'">'+(d.img?'<img loading="lazy" src="'+d.img+'" alt="">':PH)+'<div><div class="nm">'+esc(d.name)+'</div><div class="mt">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر · '+esc(D2L(d.portion)).slice(0,42)+'…</div></div></article>';
 }
+function homePanel(d){
+  return '<div class="row between" style="align-items:flex-start"><h2 style="margin:0;font-size:19px;line-height:1.35;flex:1;min-width:0">'+esc(d.name)+'</h2>'+
+    '<span class="chip kcal">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</span></div>'+
+    '<p class="portion" style="margin:8px 0 14px">'+esc(D2L(d.portion))+'</p>'+
+    '<div class="row between"><button class="btn ghost" data-shuffle>غيّر</button><button class="btn" data-dish="'+d.id+'">التفاصيل</button></div>';
+}
 function renderHome(){
-  var id=store.get('dish',null), d=byId(id)||D.dishes[0];
-  var others=D.dishes.filter(function(x){return x.id!==d.id;}).slice(0,3);
+  var id=store.get('dish',null), cur=byId(id)||D.dishes[0];
+  var idx=D.dishes.indexOf(cur); if(idx<0)idx=0;
   var rule=D.rules[(new Date().getDate())%D.rules.length];
+  var cards=D.dishes.map(function(d,i){
+    return '<article class="scard'+(i===idx?' on':'')+'" data-idx="'+i+'"><div class="ph">'+
+      (d.img?'<img loading="lazy" src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+
+      '</div><div class="snm">'+esc(d.name)+'</div></article>';
+  }).join('');
+  var dots=D.dishes.map(function(d,i){return '<i class="'+(i===idx?'on':'')+'"></i>';}).join('');
   app.innerHTML=top('غدا النهاردة','خطة الغدا المصري · من 650 لـ 750 سعر')+
    '<main class="fade">'+
-   '<section class="card hero">'+
-     '<div class="ph"><span class="badge chip kcal">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</span>'+(d.img?'<img src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'</div>'+
-     '<div class="body"><h2>'+esc(d.name)+'</h2><p class="portion">'+esc(D2L(d.portion))+'</p>'+
-     '<div class="row between"><button class="btn ghost" data-shuffle>غيّر</button><button class="btn" data-dish="'+d.id+'">التفاصيل</button></div></div>'+
-   '</section>'+
+   '<div class="strip" id="strip">'+cards+'</div>'+
+   '<div class="dots" id="dots">'+dots+'</div>'+
+   '<section class="card" style="padding:14px 16px;margin-top:8px"><div id="hpanel">'+homePanel(cur)+'</div></section>'+
    '<div class="note"><b>قاعدة ثابتة:</b> '+esc(D2L(rule))+'</div>'+
    '<div class="sect"><h3>كمّل غداك</h3><span>'+D.dishes.length+' أكلة</span></div>'+
-   '<div class="list">'+others.map(lrow).join('')+'</div>'+
+   '<div class="list">'+D.dishes.filter(function(x){return x.id!==cur.id;}).slice(0,3).map(lrow).join('')+'</div>'+
    '<div class="sect"><h3>على السريع</h3></div>'+
    '<div class="grid2"><button class="btn ghost" data-go="#/calc">حاسبة الطبق</button><button class="btn ghost" data-go="#/rules">القواعد والتريكات</button></div>'+
    '<div class="sp"></div></main>';
+  var strip=document.getElementById('strip'), dotsEl=document.getElementById('dots'), panel=document.getElementById('hpanel');
+  function step(){ var c=strip.querySelector('.scard'); return c?c.getBoundingClientRect().width+12:0; }
+  function go(i,sm){ strip.scrollTo({left:i*step(),behavior:sm?'smooth':'auto'}); }
+  go(idx,false);
+  var active=idx, raf=null;
+  function sync(){
+    raf=null;
+    var st=step(); if(!st)return;
+    var i=Math.round(strip.scrollLeft/st);
+    i=Math.max(0,Math.min(D.dishes.length-1,i));
+    if(i===active)return;
+    active=i;
+    var cards=strip.querySelectorAll('.scard');
+    cards.forEach(function(c,k){c.classList.toggle('on',k===i);});
+    if(dotsEl) Array.prototype.forEach.call(dotsEl.children,function(el,k){el.classList.toggle('on',k===i);});
+    var d=D.dishes[i]; store.set('dish',d.id);
+    panel.innerHTML=homePanel(d); bind();
+  }
+  strip.addEventListener('scroll',function(){ if(!raf) raf=requestAnimationFrame(sync); },{passive:true});
+  strip.addEventListener('click',function(e){
+    var c=e.target.closest?e.target.closest('.scard'):null; if(!c)return;
+    var i=+c.dataset.idx;
+    if(i!==active){ go(i,true); } else { location.hash='#/dish/'+D.dishes[i].id; }
+  });
+  var sh=app.querySelector('[data-shuffle]');
+  if(sh) sh.onclick=function(){
+    var n=D.dishes.length, i=active;
+    while(n>1 && i===active){ i=Math.floor(Math.random()*n); }
+    go(i,true);
+  };
 }
 function renderBrowse(){
   var html=top('التصفح','كل أكلات الخطة')+'<main class="fade">';
@@ -117,7 +157,8 @@ function renderCalc(id){
       '<div class="sp"></div><div class="note">'+esc(D2L(d.portion))+'</div>'+
       '<div class="sp"></div><button class="btn block ghost" data-dish="'+d.id+'">صفحة الأكلة</button><div class="sp"></div></main>';
   }
-  CALC.render=function(){ app.innerHTML=body(); bind(); };
+  CALC.render=function(){ var prev=CALC.shown||0; app.innerHTML=body(); bind(); CALC.anim(prev); };
+  CALC.anim=function(prev){ var el=app.querySelector('.calc-hero .num'); if(!el)return; var target=parseInt(el.textContent,10)||0; CALC.shown=target; if(prev===target||REDUCED())return; var t0=null; var sm=el.querySelector('small'); function f(ts){ if(!t0)t0=ts; var p=Math.min(1,(ts-t0)/260); var v=Math.round(prev+(target-prev)*p); el.innerHTML=v+(sm?'<small>سعر</small>':''); if(p<1)requestAnimationFrame(f); } requestAnimationFrame(f); };
   app.innerHTML=body();
 }
 function renderCredits(){
@@ -150,7 +191,8 @@ function bind(){
   };
   app.querySelectorAll('[data-pick]').forEach(function(el){el.onclick=function(){location.hash='#/calc/'+el.dataset.pick;};});
 }
-var CALC={d:null,counts:null,render:null};
+var CALC={d:null,counts:null,render:null,shown:0,anim:null};
+var REDUCED=function(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 app.addEventListener('click',function(e){
   var pb=e.target&&e.target.closest?e.target.closest('[data-prot]'):null;
   if(pb){var did=(location.hash.indexOf('#/dish/')===0)?location.hash.slice(7):CALC.d.id;store.set('prot.'+did,pb.dataset.prot);if(location.hash.indexOf('#/dish/')===0){renderDish(did);bind();}else{renderCalc(CALC.d.id);bind();}return;}
