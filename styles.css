@@ -96,6 +96,7 @@ main{padding:14px 16px 0}
 .note b{color:var(--ink);font-weight:600}
 .note.trick{border-color:rgba(255,207,112,.28);background:rgba(255,207,112,.06)}
 .note.trick b{color:var(--warn)}
+.fixed{font-size:11.5px;color:var(--ink-3);flex:none}
 .ing{padding:2px 14px}
 .ir{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .ir:last-child{border-bottom:0}
