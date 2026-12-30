@@ -1,4 +1,4 @@
-const C='gdn-v2';
+const C='gdn-v3';
 const A=['./','index.html','styles.css','app.js','data.js','manifest.webmanifest','icon-192.png','icon-512.png','favicon-32.png','apple-touch-icon.png',
 'plex-ar-400.woff2','plex-ar-500.woff2','plex-ar-600.woff2','plex-ar-700.woff2',
 'plex-la-400.woff2','plex-la-500.woff2','plex-la-600.woff2','plex-la-700.woff2'];
