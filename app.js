@@ -1,6 +1,7 @@
 (function(){
 var D=window.DATA, app=document.getElementById('app'), tabs=document.getElementById('tabs');
 var D2L=function(s){return String(s).replace(/[\u0660-\u0669]/g,function(c){return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(c));});};
+var PH='<div class="ph-empty"><svg viewBox="0 0 120 90" aria-hidden="true"><ellipse cx="60" cy="52" rx="42" ry="26" fill="#12294a" stroke="#2d4d7e" stroke-width="1.5"/><ellipse cx="60" cy="50" rx="30" ry="18" fill="#0d2039" stroke="#3b6296" stroke-width="1.2"/><circle cx="52" cy="47" r="6" fill="#5fd39b" opacity=".85"/><circle cx="66" cy="51" r="5" fill="#ff8b8b" opacity=".8"/><circle cx="59" cy="56" r="4" fill="#ffcf70" opacity=".85"/><path d="M46 22c4-4 4-8 0-12M60 20c4-4 4-8 0-12M74 22c4-4 4-8 0-12" stroke="#5b96ff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".55"/></svg></div>';
 var byId=function(id){for(var i=0;i<D.dishes.length;i++)if(D.dishes[i].id===id)return D.dishes[i];return null;};
 var mid=function(d){return Math.round((d.kl+d.kr)/2/5)*5;};
 var rng=function(d){return d.kl===d.kr?(''+d.kl):('من '+d.kl+' لـ '+d.kr);};
@@ -20,11 +21,11 @@ function top(title,sub,back){
     '<div class="grow"><h1>'+title+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div></header>';
 }
 function dishCard(d){
-  return '<article class="card dcard" data-dish="'+d.id+'"><div class="ph"><img loading="lazy" src="'+d.img+'" alt="'+esc(d.name)+'"></div>'+
+  return '<article class="card dcard" data-dish="'+d.id+'"><div class="ph">'+(d.img?'<img loading="lazy" src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'</div>'+
    '<div class="nm">'+esc(d.name)+'<div class="kc">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</div></div></article>';
 }
 function lrow(d){
-  return '<article class="card lrow" data-dish="'+d.id+'"><img loading="lazy" src="'+d.img+'" alt=""><div><div class="nm">'+esc(d.name)+'</div><div class="mt">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر · '+esc(D2L(d.portion)).slice(0,42)+'…</div></div></article>';
+  return '<article class="card lrow" data-dish="'+d.id+'">'+(d.img?'<img loading="lazy" src="'+d.img+'" alt="">':PH)+'<div><div class="nm">'+esc(d.name)+'</div><div class="mt">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر · '+esc(D2L(d.portion)).slice(0,42)+'…</div></div></article>';
 }
 function renderHome(){
   var id=store.get('dish',null), d=byId(id)||D.dishes[0];
@@ -33,7 +34,7 @@ function renderHome(){
   app.innerHTML=top('غدا النهاردة','خطة الغدا المصري · من 650 لـ 750 سعر')+
    '<main class="fade">'+
    '<section class="card hero">'+
-     '<div class="ph"><span class="badge chip kcal">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</span><img src="'+d.img+'" alt="'+esc(d.name)+'"></div>'+
+     '<div class="ph"><span class="badge chip kcal">'+(d.kl===d.kr?d.kl:'≈ '+mid(d))+' سعر</span>'+(d.img?'<img src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'</div>'+
      '<div class="body"><h2>'+esc(d.name)+'</h2><p class="portion">'+esc(D2L(d.portion))+'</p>'+
      '<div class="row between"><button class="btn ghost" data-shuffle>غيّر</button><button class="btn" data-dish="'+d.id+'">التفاصيل</button></div></div>'+
    '</section>'+
@@ -57,7 +58,7 @@ function renderDish(id){
   var d=byId(id); if(!d){location.hash='#/';return;}
   var swaps=d.swaps.map(function(s){return '<div class="note" style="margin-top:8px"><b>'+esc(s.t)+'</b> — '+esc(D2L(s.s))+'</div>';}).join('');
   app.innerHTML=top('صفحة الأكلة',esc(d.name),true)+'<main class="fade">'+
-   '<div class="dish-hero"><img src="'+d.img+'" alt="'+esc(d.name)+'"><div class="ov"></div>'+
+   '<div class="dish-hero">'+(d.img?'<img src="'+d.img+'" alt="'+esc(d.name)+'">':PH)+'<div class="ov"></div>'+
      '<div class="tt">'+esc(d.name)+'</div></div>'+
    '<div class="row" style="margin-bottom:12px"><span class="chip kcal">'+(d.kl===d.kr?d.kl:'من '+d.kl+' لـ '+d.kr)+' سعر تقريبي</span><span class="chip">'+esc(D.cats[d.cat-1].name)+'</span></div>'+
    '<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="sect" style="margin:0 0 6px"><h3>تاكل قد إيه</h3></div><p style="margin:0;font-size:14px;color:var(--ink-2)">'+esc(D2L(d.portion))+'</p></div>'+
@@ -67,7 +68,7 @@ function renderDish(id){
    '<div class="note">السعرات محسوبة من قيم USDA FoodData Central (SR Legacy) × أوزان الحصص المصرية، وكل رقم <b>تقريبي</b>. أي تغيير في الزيت أو الجلد بيغيّر الرقم.</div>'+
    '<div class="sp"></div>'+
    '<button class="btn block" data-go="#/calc/'+d.id+'">احسبها في حاسبة الطبق</button>'+
-   '<div class="sp"></div><p class="credit">صورة: <a href="'+d.credit.page+'" target="_blank" rel="noopener">'+esc(d.credit.title.replace('File:',''))+'</a> · '+esc(d.credit.lic)+(d.credit.art?' · '+esc(d.credit.art):'')+' · Wikimedia Commons</p>'+
+   '<div class="sp"></div>'+(d.credit?'<p class="credit">صورة: <a href="'+d.credit.page+'" target="_blank" rel="noopener">'+esc(d.credit.title.replace('File:',''))+'</a> · '+esc(d.credit.lic)+(d.credit.art?' · '+esc(d.credit.art):'')+' · Wikimedia Commons</p>':'')
    '<div class="sp"></div></main>';
 }
 function renderRules(){
@@ -125,6 +126,7 @@ function renderCredits(){
   var html=top('مصادر الصور','كل صورة من ويكيميديا كومنز',true)+'<main class="fade">'+
    '<div class="note">الصور كلها برخص حرة (CC) من ويكيميديا كومنز، وكل صورة اتشافـت بالعين قبل الاستخدام إنها الأكلة نفسها. الأرقام من USDA FoodData Central (SR Legacy).</div><div class="sp"></div>';
   D.dishes.forEach(function(d){
+    if(!d.credit)return;
     html+='<div class="card" style="padding:11px 13px;margin-bottom:8px"><div style="font-size:12.5px;font-weight:600">'+esc(d.name)+'</div>'+
       '<div class="credit"><a href="'+d.credit.page+'" target="_blank" rel="noopener">'+esc(d.credit.title.replace('File:',''))+'</a><br>'+esc(d.credit.lic)+(d.credit.art?' · '+esc(d.credit.art):'')+'</div></div>';
   });
